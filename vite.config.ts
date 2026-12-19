@@ -6,11 +6,9 @@ export default defineConfig({
   root: "src",
   base: "/vortexai/",
   plugins: [react(), tailwindcss()],
-  // pages.yml uploads the repository root. Emit the production entry and assets there
-  // while keeping the Vite development entry safely inside src/.
   build: {
-    outDir: "..",
-    emptyOutDir: false,
+    outDir: "../dist",
+    emptyOutDir: true,
     assetsDir: "assets",
     sourcemap: false,
     rollupOptions: {
