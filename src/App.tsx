@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bot, Check, ChevronDown, Command, Download, Globe2, Github, Menu, MessageSquare, Plus, Search, Send, Settings2, Sparkles, Sun, Trash2, Upload, X, Zap } from "lucide-react";
 import { t, languages } from "./i18n/translations";
+import { streamChat } from "./lib/aiClient";
 import { clearChats, readChats, readPreferences, resetPreferences, safeExport, writeChats, writePreferences } from "./lib/storage";
 import { DEFAULT_PREFERENCES, type Chat, type ChatMessage, type Language, type Preferences, type SettingsTab, type Theme } from "./types";
 
@@ -24,6 +25,7 @@ export default function App() {
   const [toast, setToast] = useState("");
   const importRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const activeChat = chats.find((chat) => chat.id === activeId) ?? null;
   const tr = (key: Parameters<typeof t>[1]) => t(prefs.language, key);
   const visibleChats = useMemo(() => chats.filter((chat) => chat.title.toLocaleLowerCase().includes(query.toLocaleLowerCase())), [chats, query]);
@@ -55,22 +57,29 @@ export default function App() {
     if (!chat) { chat = { id: makeId(), title: text.slice(0, 40), messages: [], updatedAt: Date.now() }; setActiveId(chat.id); }
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: text, createdAt: Date.now() };
     const updated: Chat = { ...chat, title: chat.messages.length ? chat.title : text.slice(0, 40), messages: [...chat.messages, userMessage], updatedAt: Date.now() };
-    setChats((current) => [updated, ...current.filter((item) => item.id !== updated.id)]); setMessage(""); setBusy(true);
+    setChats((current) => [updated, ...current.filter((item) => item.id !== updated.id)]);
+    setMessage(""); setBusy(true);
+    const controller = new AbortController(); abortRef.current = controller;
+    const assistantId = makeId();
+    let answer = "";
     try {
-      const endpoint = import.meta.env.VITE_VORTEX_API_URL as string | undefined;
-      let answer = tr("demoReply");
+      const endpoint = prefs.baseUrl || (import.meta.env.VITE_VORTEX_API_URL as string | undefined) || "";
       if (endpoint) {
-        const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", ...(prefs.apiKey ? { Authorization: `Bearer ${prefs.apiKey}` } : {}) }, body: JSON.stringify({ model: prefs.model, temperature: prefs.temperature, systemPrompt: prefs.systemPrompt, messages: updated.messages.map((item) => ({ role: item.role, text: item.content })) }) });
-        if (!response.ok) throw new Error(`API ${response.status}`);
-        const payload: unknown = await response.json();
-        if (payload && typeof payload === "object" && "text" in payload && typeof payload.text === "string") answer = payload.text;
-        else if (payload && typeof payload === "object" && "reply" in payload && typeof payload.reply === "string") answer = payload.reply;
-        else throw new Error("Empty AI response");
+        answer = await streamChat({
+          endpoint, preferences: prefs, messages: updated.messages, signal: controller.signal,
+          onToken: (token) => {
+            answer += token;
+            setChats((current) => current.map((item) => item.id === updated.id ? { ...item, messages: [...updated.messages, { id: assistantId, role: "assistant", content: answer, createdAt: Date.now() }], updatedAt: Date.now() } : item));
+          }
+        });
+      } else {
+        answer = "DEMO MODE — это локальный демонстрационный ответ. Чтобы получать ответы нейросети, укажи Base URL совместимого AI endpoint в настройках.";
       }
-      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: answer, createdAt: Date.now() };
-      setChats((current) => current.map((item) => item.id === updated.id ? { ...item, messages: [...item.messages, assistantMessage], updatedAt: Date.now() } : item));
-    } catch { setToast("Не удалось получить ответ. Проверь AI endpoint."); }
-    finally { setBusy(false); }
+      const assistantMessage: ChatMessage = { id: assistantId, role: "assistant", content: answer, createdAt: Date.now() };
+      setChats((current) => current.map((item) => item.id === updated.id ? { ...item, messages: [...updated.messages, assistantMessage], updatedAt: Date.now() } : item));
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setToast("Не удалось получить ответ. Проверь Base URL и настройки endpoint.");
+    } finally { abortRef.current = null; setBusy(false); }
   };
   const exportSettings = () => {
     const blob = new Blob([safeExport(prefs)], { type: "application/json" }); const url = URL.createObjectURL(blob);
@@ -106,7 +115,7 @@ export default function App() {
       {!collapsed && visibleChats.length === 0 && <p className="empty-history">{tr("noChats")}</p>}
     </div>
     <div className="sidebar-bottom">
-      <a className="telegram-link" href="https://t.me/vortextai_bot" target="_blank" rel="noreferrer"><Bot {...iconProps}/>{!collapsed && <span>@vortextai_bot</span>}<span className="external-mark">↗</span></a>
+      <a className="telegram-link" href="https://t.me/vortextai_bot" target="_blank" rel="noopener noreferrer"><Bot {...iconProps}/>{!collapsed && <span>@vortextai_bot</span>}<span className="external-mark">↗</span></a>
       <button className="profile-button" onClick={() => setSettingsOpen(true)}><span className="profile-avatar">V</span>{!collapsed && <span className="profile-copy"><b>VORTEX AI</b><small>{tr("profile")}</small></span>}<Settings2 size={17} strokeWidth={1.75} className="shrink-0 profile-settings"/></button>
     </div>
   </aside>;
@@ -124,14 +133,14 @@ export default function App() {
         {activeChat && activeChat.messages.length > 0 ? <div className="message-stream">{activeChat.messages.map((item) => <article className={`message-row ${item.role}`} key={item.id}><div className="message-avatar">{item.role === "user" ? "Y" : "V"}</div><div className="message-content"><span className="message-author">{item.role === "user" ? tr("you") : tr("assistant")}</span><p>{item.content}</p></div></article>)}{busy && <div className="typing-indicator"><i/><i/><i/></div>}</div> :
         <div className="welcome-panel"><motion.div className="welcome-mark" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35 }}><Sparkles size={24} strokeWidth={1.75}/></motion.div><p className="eyebrow">YOUR PERSONAL AI SPACE</p><h1>{tr("welcome")}</h1><p className="welcome-sub">{tr("welcomeSub")}</p><div className="suggestion-grid">{suggestions.map((item) => <button key={item.key} className="suggestion-card" onClick={() => sendMessage(item.prompt)}><Sparkles size={17} strokeWidth={1.75}/><span>{tr(item.key)}</span></button>)}</div></div>}
       </section>
-      <div className="composer-wrap"><div className="composer"><textarea ref={inputRef} value={message} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendMessage(); } }} placeholder={tr("placeholder")} rows={1}/><button className="send-button" onClick={() => void sendMessage()} disabled={!message.trim() || busy} aria-label={tr("send")}><Send size={17} strokeWidth={1.75}/></button></div><div className="composer-foot"><span>{tr("online")}</span><span>ENTER ↵</span></div></div>
+      <div className="composer-wrap"><div className="composer"><textarea ref={inputRef} value={message} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendMessage(); } }} placeholder={tr("placeholder")} rows={1}/><button className="send-button" onClick={() => busy ? abortRef.current?.abort() : void sendMessage()} disabled={!busy && !message.trim()} aria-label={busy ? "Stop" : tr("send")}>{busy ? <X size={17} strokeWidth={1.75}/> : <Send size={17} strokeWidth={1.75}/>}</button></div><div className="composer-foot"><span>{tr("online")}</span><span>ENTER ↵</span></div></div>
       <footer className="workspace-footer"><span>VORTEX AI · 2026</span><a href="https://github.com/kqxwx/vortexai" target="_blank" rel="noreferrer"><Github size={14} strokeWidth={1.75}/> GitHub</a></footer>
     </main>
     <AnimatePresence>{settingsOpen && <><motion.button className="settings-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeSettings} aria-label={tr("close")}/><motion.aside className="settings-panel" initial={{ x: 420, opacity: .8 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 420, opacity: .8 }} transition={{ duration: .22 }}><div className="settings-heading"><div><span className="eyebrow">VORTEX / PREFERENCES</span><h2>{tr("settings")}</h2></div><button className="icon-button" onClick={closeSettings} aria-label={tr("close")}><X {...iconProps}/></button></div>
       <div className="settings-tabs" role="tablist">{tabs.map(({ id, icon: Icon }) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}><Icon size={15} strokeWidth={1.75}/><span>{tr(id)}</span></button>)}</div>
       <div className="settings-content">
         {tab === "appearance" && <section><h3>{tr("appearance")}</h3><p className="settings-description">{tr("themeDescription")}</p><div className="theme-grid">{(["midnight", "galaxy-ice", "light"] as Theme[]).map((theme) => <button key={theme} className={`theme-option theme-${theme} ${prefs.theme === theme ? "chosen" : ""}`} onClick={() => patch("theme", theme)}><span className="theme-preview"/><b>{theme === "midnight" ? tr("midnight") : theme === "galaxy-ice" ? tr("galaxyIce") : tr("light")}</b>{prefs.theme === theme && <Check size={15}/>}</button>)}</div></section>}
-        {tab === "ai" && <section className="form-stack"><label>{tr("model")}<select value={prefs.model} onChange={(e) => patch("model", e.target.value)}><option value="gemini-2.5-flash">Gemini 2.5 Flash</option><option value="gemini-2.5-pro">Gemini 2.5 Pro</option><option value="gpt-4.1-mini">GPT-4.1 mini</option><option value="claude-sonnet">Claude Sonnet</option></select></label><label className="range-label">{tr("temperature")} <output>{prefs.temperature.toFixed(1)}</output><input type="range" min="0" max="2" step="0.1" value={prefs.temperature} onChange={(e) => patch("temperature", Number(e.target.value))}/></label><label>{tr("systemPrompt")}<textarea rows={4} value={prefs.systemPrompt} onChange={(e) => patch("systemPrompt", e.target.value)}/></label><label>{tr("apiKey")}<input type="password" autoComplete="off" value={prefs.apiKey} onChange={(e) => patch("apiKey", e.target.value)} placeholder="••••••••••••"/></label><p className="warning-note"><Zap size={15} strokeWidth={1.75}/>{tr("keyWarning")}</p></section>}
+        {tab === "ai" && <section className="form-stack"><label>Base URL<input type="url" value={prefs.baseUrl} onChange={(e) => patch("baseUrl", e.target.value)} placeholder="https://your-api.example/v1/chat/completions"/></label><label>{tr("model")}<select value={prefs.model} onChange={(e) => patch("model", e.target.value)}><option value="gemini-2.5-flash">Gemini 2.5 Flash</option><option value="gemini-2.5-pro">Gemini 2.5 Pro</option><option value="gpt-4.1-mini">GPT-4.1 mini</option><option value="claude-sonnet">Claude Sonnet</option></select></label><label className="range-label">{tr("temperature")} <output>{prefs.temperature.toFixed(1)}</output><input type="range" min="0" max="2" step="0.1" value={prefs.temperature} onChange={(e) => patch("temperature", Number(e.target.value))}/></label><label>{tr("systemPrompt")}<textarea rows={4} value={prefs.systemPrompt} onChange={(e) => patch("systemPrompt", e.target.value)}/></label><label>{tr("apiKey")}<input type="password" autoComplete="off" value={prefs.apiKey} onChange={(e) => patch("apiKey", e.target.value)} placeholder="••••••••••••"/></label><p className="warning-note"><Zap size={15} strokeWidth={1.75}/>{tr("keyWarning")}</p></section>}
         {tab === "language" && <section><h3>{tr("language")}</h3><div className="language-list">{languages.map((lang) => <button key={lang.code} className={prefs.language === lang.code ? "chosen" : ""} onClick={() => updateLanguage(lang.code)}><Globe2 size={16} strokeWidth={1.75}/><span>{lang.label}</span>{prefs.language === lang.code && <Check size={16}/>}</button>)}</div></section>}
         {tab === "data" && <section className="form-stack"><div className="setting-toggle"><div><b>{tr("saveHistory")}</b><small>localStorage</small></div><button role="switch" aria-checked={prefs.saveHistory} className={`switch ${prefs.saveHistory ? "on" : ""}`} onClick={() => patch("saveHistory", !prefs.saveHistory)}><span/></button></div><button className="action-row" onClick={exportSettings}><Download {...iconProps}/>{tr("export")}</button><button className="action-row" onClick={() => importRef.current?.click()}><Upload {...iconProps}/>{tr("import")}</button><input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importSettings(e.target.files?.[0])}/><button className="action-row danger" onClick={() => { clearChats(); setChats([]); setActiveId(null); setToast(tr("deleted")); }}>{tr("clearHistory")}</button><button className="action-row danger" onClick={() => { resetPreferences(); setPrefs(DEFAULT_PREFERENCES); setToast(tr("settingsSaved")); }}>{tr("reset")}</button><p className="settings-description">JSON export omits API keys and other secrets.</p></section>}
       </div>
