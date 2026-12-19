@@ -28,7 +28,7 @@ export function readPreferences(): Preferences {
     return {
       ...DEFAULT_PREFERENCES,
       ...saved,
-      language: raw && typeof saved.language === "string" ? language : detected as Preferences["language"],
+      language: (raw && typeof saved.language === "string" ? language : detected) as Preferences["language"],
       theme: theme as Preferences["theme"],
       apiKey,
       baseUrl: typeof saved.baseUrl === "string" ? saved.baseUrl : "",
