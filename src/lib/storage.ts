@@ -72,6 +72,7 @@ export function resetPreferences(): void {
   try { localStorage.removeItem(PREFS); sessionStorage.removeItem(API_KEY); } catch { /* ignore */ }
 }
 export function safeExport(preferences: Preferences): string {
-  const { apiKey: _secret, ...safe } = preferences;
+  const safe = { ...preferences };
+  delete safe.apiKey;
   return JSON.stringify({ version: 2, preferences: safe }, null, 2);
 }
