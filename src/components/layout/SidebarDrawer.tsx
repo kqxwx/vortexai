@@ -1,0 +1,4 @@
+import type { Chat } from "../../types";
+export function SidebarDrawer({ chats, activeId, onSelect, onNew }: { chats: Chat[]; activeId: string | null; onSelect: (id: string) => void; onNew: () => void }) {
+  return <aside className="flex min-w-0 flex-col gap-3 border-r border-[var(--border)] bg-[var(--panel)] p-3"><button onClick={onNew} className="rounded-xl border border-[var(--border)] p-3 text-left text-sm">＋ Новый диалог</button><div className="min-h-0 flex-1 overflow-y-auto">{chats.map((chat) => <button key={chat.id} onClick={() => onSelect(chat.id)} aria-current={activeId === chat.id ? "page" : undefined} className="mb-1 block w-full truncate rounded-lg p-3 text-left text-sm hover:bg-[var(--panel-2)]">{chat.pinned ? "★ " : ""}{chat.title}</button>)}</div></aside>;
+}
