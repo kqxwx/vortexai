@@ -4,5 +4,5 @@ export function escapeHtml(input: string): string {
 }
 
 export function safeMarkdownSource(input: string): string {
-  return input.replace(/\u0000/g, "").slice(0, 200_000);
+  return input.replaceAll(String.fromCharCode(0), "").slice(0, 200_000);
 }
