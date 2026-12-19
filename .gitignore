@@ -1,7 +1,15 @@
 node_modules/
+dist/
+coverage/
 .env
 .env.*
 !.env.example
-dist/
 *.local
+*.log
+*.pem
 .DS_Store
+.vscode/
+.idea/
+.vercel/
+.wrangler/
+.turbo/
