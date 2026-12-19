@@ -1,0 +1,5 @@
+import { useEffect } from "react";
+export function CommandPalette({ onNew, onClose }: { onNew: () => void; onClose: () => void }) {
+  useEffect(() => { const listener = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); }; window.addEventListener("keydown", listener); return () => window.removeEventListener("keydown", listener); }, [onClose]);
+  return <div role="dialog" aria-modal="true" aria-label="Command palette" className="fixed inset-0 z-50 grid place-items-start bg-black/60 p-4 pt-[15vh]" onMouseDown={onClose}><div className="mx-auto w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--panel)] p-3" onMouseDown={(event) => event.stopPropagation()}><button onClick={onNew} className="w-full rounded-xl p-3 text-left text-sm hover:bg-[var(--panel-2)]">＋ Новый диалог</button></div></div>;
+}
