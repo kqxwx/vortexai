@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bot, Check, ChevronDown, Command, Download, Globe2, Github, Menu, MessageSquare, Moon, Plus, Search, Send, Settings2, Sparkles, Sun, Trash2, Upload, X, Zap } from "lucide-react";
+import { Bot, Check, ChevronDown, Command, Download, Globe2, Github, Menu, MessageSquare, Plus, Search, Send, Settings2, Sparkles, Sun, Trash2, Upload, X, Zap } from "lucide-react";
 import { t, languages } from "./i18n/translations";
 import { clearChats, readChats, readPreferences, resetPreferences, safeExport, writeChats, writePreferences } from "./lib/storage";
 import { DEFAULT_PREFERENCES, type Chat, type ChatMessage, type Language, type Preferences, type SettingsTab, type Theme } from "./types";
@@ -112,11 +112,11 @@ export default function App() {
   </aside>;
 
   return <div className="app-shell" id="home">
-    <div className="mobile-topbar"><button className="icon-button" onClick={() => setDrawerOpen(true)} aria-label={tr("menu")}><Menu {...iconProps}/></button><a className="brand" href="#home"><span className="brand-symbol">V</span><span>VORTEX <b>AI</b></span></a><button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label={tr("settings")}><Settings2 {...iconProps}/></button></div>
+    
     {sidebar}
     <AnimatePresence>{drawerOpen && <><motion.button className="drawer-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawerOpen(false)} aria-label={tr("close")}/><motion.div className="mobile-drawer" initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ duration: .2 }}>{sidebar}<button className="drawer-close icon-button" onClick={() => setDrawerOpen(false)}><X {...iconProps}/></button></motion.div></>}</AnimatePresence>
     <main className="main-area">
-      <header className="workspace-header"><div className="workspace-heading"><span className="status-dot"/><span>VORTEX AI</span><span className="slash">/</span><span className="muted">{activeChat?.title ?? "Workspace"}</span></div><div className="header-actions">
+      <header className="workspace-header"><div className="mobile-head"><button className="icon-button" onClick={() => setDrawerOpen(true)} aria-label={tr("menu")}><Menu {...iconProps}/></button><a className="brand" href="#home"><span className="brand-symbol">V</span><span>VORTEX <b>AI</b></span></a></div><div className="workspace-heading"><span className="status-dot"/><span>VORTEX AI</span><span className="slash">/</span><span className="muted">{activeChat?.title ?? "Workspace"}</span></div><div className="header-actions">
         <select className="language-quick" value={prefs.language} onChange={(e) => updateLanguage(e.target.value as Language)} aria-label={tr("language")}>{languages.map((lang) => <option key={lang.code} value={lang.code}>{lang.label}</option>)}</select>
         <a className="header-telegram" href="https://t.me/vortextai_bot" target="_blank" rel="noreferrer"><Bot size={16} strokeWidth={1.75}/><span>{tr("launch")}</span></a>
       </div></header>
