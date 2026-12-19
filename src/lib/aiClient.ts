@@ -47,7 +47,7 @@ export async function streamChat(options: StreamOptions): Promise<string> {
         try {
           const chunk: unknown = JSON.parse(data);
           if (!isRecord(chunk) || !Array.isArray(chunk.choices)) continue;
-          const choice = chunk.choices[0] as OpenAIChunk["choices"] extends (infer T)[] | undefined ? T : never;
+          const choice = chunk.choices[0] as { delta?: { content?: string }; message?: { content?: string } } | undefined;
           const token = choice?.delta?.content ?? choice?.message?.content ?? "";
           if (typeof token === "string" && token) { result += token; onToken(token); }
         } catch { /* Ignore incomplete or non-JSON SSE frames. */ }
