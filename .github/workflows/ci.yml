@@ -4,6 +4,9 @@ on:
     branches: [main]
   push:
     branches: [redesign/vortex-ai-react, main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   quality:
     runs-on: ubuntu-latest
