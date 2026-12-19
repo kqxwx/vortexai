@@ -8,7 +8,6 @@ export type StreamOptions = {
   onToken: (token: string) => void;
 };
 
-type OpenAIChunk = { choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }> };
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 export async function streamChat(options: StreamOptions): Promise<string> {
