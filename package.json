@@ -1,1 +1,6 @@
-{"name":"vortex-ai","private":true,"version":"2.0.0","type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"tsc -b && vite build","preview":"vite preview --host 0.0.0.0","typecheck":"tsc --noEmit"},"dependencies":{"@vitejs/plugin-react":"latest","vite":"latest","typescript":"latest","react":"latest","react-dom":"latest","lucide-react":"latest","framer-motion":"latest","tailwindcss":"latest","@tailwindcss/vite":"latest"},"devDependencies":{}}
+{
+  "name":"vortex-ai","private":true,"version":"2.0.0","type":"module",
+  "scripts":{"dev":"vite --host 0.0.0.0","build":"tsc -b && vite build","preview":"vite preview --host 0.0.0.0","typecheck":"tsc --noEmit"},
+  "dependencies":{"@tailwindcss/vite":"^4.1.13","@vitejs/plugin-react":"^4.7.0","framer-motion":"^12.23.12","lucide-react":"^0.468.0","react":"^19.1.1","react-dom":"^19.1.1","tailwindcss":"^4.1.13","typescript":"^5.9.3","vite":"^6.4.1"},
+  "devDependencies":{}
+}
