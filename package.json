@@ -1,37 +1,13 @@
 {
-  "name": "vortex-ai",
+  "name": "apple-space-showroom",
   "private": true,
-  "version": "2.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
-    "test": "vitest run"
+    "start": "vite --host 0.0.0.0",
+    "build": "vite build"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.1.13",
-    "@vitejs/plugin-react": "^4.7.0",
-    "framer-motion": "^12.23.12",
-    "lucide-react": "^0.468.0",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1",
-    "tailwindcss": "^4.1.13",
-    "typescript": "^5.9.3",
     "vite": "^6.4.1"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.39.1",
-    "@types/react": "^19.1.12",
-    "@types/react-dom": "^19.1.9",
-    "@types/node": "^22.15.30",
-    "eslint": "^9.39.1",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^16.5.0",
-    "typescript-eslint": "^8.48.1",
-    "vitest": "^3.2.4",
-    "jsdom": "^26.1.0"
   }
 }
